@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Comprobar si se pasó el argumento de cantidad
+# Comprobar si se pasó el argumento de cantidad ============
 if [ -z "$1" ]; then
     echo "Uso: $0 <cantidad_de_archivos>"
     exit 1
