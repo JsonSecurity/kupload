@@ -16,7 +16,7 @@ A=" ${N}[${R}*${N}]$W"
 AA=" ${N}[${R}!${N}]$W"
 
 autor="${bol}$bord [$W ${info}Json Security${bord} ]"
-script="${bol}$bord [$W ${info}server${bord} ]"
+script="${bol}$bord [$W ${info}TCP Server${bord} ]"
 
 PORT=4444
 DIRECTORY="./uploads"
