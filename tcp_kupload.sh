@@ -117,7 +117,7 @@ process_files() {
     while IFS= read -r FILE; do
         MB=$(du -sh $FILE | awk '{print $1}')
         ((INDEX++))
-        echo -e "  $N [${c}${INDEX}${N}]$W Preparando: $FILE $MB"
+        echo -e "  $N [${c}${INDEX}${N}]$W FILE: $FILE $MB"
     done <<< "$FILES_TO_SEND"
 
     echo -e "\n$A Transfiriendo archivos a $HOST:$PORT...\n"
