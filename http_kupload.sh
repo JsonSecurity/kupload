@@ -47,7 +47,6 @@ shift $((OPTIND -1))
 
 if [[ -z "$1" ]]; then
     echo -e "\n $F Usage:\n\t $0 [-d directory] http://<host_or_ip>:<port> [start_line]\n"
-    echo -e " $F Example:\n\t $0 -d /home/user/videos https://my-ngrok.app 5\n"
     exit 1
 fi
 
@@ -80,7 +79,7 @@ TOTAL_SIZE=$(find . -maxdepth 1 -type f -exec du -ch {} + | grep total | tail -n
 
 clear
 
-echo -e "\n $T Starting upload process from: $(pwd)\n"
+echo -e "\n $T Dir: $(pwd)\n"
 
 START_INDEX=$((START_LINE - 1))
 
@@ -88,7 +87,7 @@ for (( i=START_INDEX; i<TOTAL_FILES; i++ )); do
     FILE="${FILES_ARRAY[$i]}"
     CURRENT_LINE=$((i + 1))
     MB=$(du -sh $FILE | awk '{print $1}')
-    
+
     echo -e "$c  FILE ${N}[${c}${CURRENT_LINE}${N}/${c}${TOTAL_FILES}${N}]$W $FILE $MB"
 
     status_code=$(curl -s -o /dev/null -w "%{http_code}" -k -X POST "$URL" -F "file=@$FILE")
