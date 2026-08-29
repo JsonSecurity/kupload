@@ -31,14 +31,36 @@ print_banner() {
        $A START:$c $START_LINE$W"
 }
 
+TARGET_DIR="."
+
+while getopts "d:" opt; do
+    case $opt in
+        d) TARGET_DIR="$OPTARG" ;;
+        *) 
+            echo -e "\n $F Uso:\n\t $0 [-d directorio] http://<host_or_ip>:<port> [start_line]\n"
+            exit 1 
+            ;;
+    esac
+done
+
+shift $((OPTIND -1))
+
 if [[ -z "$1" ]]; then
-    echo -e "\n $F Usage:\n\t $0 http://<host_or_ip>:<port> [start_line]\n"
-    echo -e " $F Example:\n\t $0 https://my-ngrok.app 5\n"
+    echo -e "\n $F Usage:\n\t $0 [-d directory] http://<host_or_ip>:<port> [start_line]\n"
+    echo -e " $F Example:\n\t $0 -d /home/user/videos https://my-ngrok.app 5\n"
     exit 1
 fi
 
-URL="$1/api/upload"
+BASE_URL="$1"
+URL="$BASE_URL/api/upload"
 START_LINE=${2:-1}
+
+if [[ ! -d "$TARGET_DIR" ]]; then
+    echo -e "\n $F Error: El directorio '$TARGET_DIR' no existe.\n"
+    exit 1
+fi
+
+cd "$TARGET_DIR" || exit 1
 
 FILES_ARRAY=()
 while IFS= read -r -d '' file; do
@@ -49,7 +71,7 @@ done < <(find . -maxdepth 1 -type f -print0 | sort -z)
 TOTAL_FILES=${#FILES_ARRAY[@]}
 
 if [[ $TOTAL_FILES -eq 0 ]]; then
-    echo -e "\n $F No files found in the current directory.\n"
+    echo -e "\n $F No files found in '$TARGET_DIR'.\n"
     exit 1
 fi
 
@@ -57,8 +79,8 @@ fi
 TOTAL_SIZE=$(find . -maxdepth 1 -type f -exec du -ch {} + | grep total | tail -n 1 | awk '{print $1}')
 
 clear
-print_banner
-echo -e "\n $T Starting upload process...\n"
+
+echo -e "\n $T Starting upload process from: $(pwd)\n"
 
 START_INDEX=$((START_LINE - 1))
 
@@ -66,17 +88,19 @@ for (( i=START_INDEX; i<TOTAL_FILES; i++ )); do
     FILE="${FILES_ARRAY[$i]}"
     CURRENT_LINE=$((i + 1))
 
-    # Shows progress: [FILE 5/100] filename.mp4
     echo -e "$c  FILE ${N}[${c}${CURRENT_LINE}${N}/${c}${TOTAL_FILES}${N}]$W $FILE"
 
-    # Important: In your Spring Boot controller, the parameter was "file", 
-    # so I changed "archivo=@" to "file=@" to match your backend.
     status_code=$(curl -s -o /dev/null -w "%{http_code}" -k -X POST "$URL" -F "file=@$FILE")
 
     if [[ "$status_code" -ne 200 ]]; then
         echo -e "\n $A Error on line $CURRENT_LINE: HTTP $status_code"
         echo -e " $F Upload stopped. To resume, run:"
-        echo -e " $W $0 \"$URL\" $CURRENT_LINE\n"
+
+        if [[ "$TARGET_DIR" == "." ]]; then
+            echo -e " $W $0 \"$BASE_URL\" $CURRENT_LINE\n"
+        else
+            echo -e " $W $0 -d \"$TARGET_DIR\" \"$BASE_URL\" $CURRENT_LINE\n"
+        fi
         exit 1
     fi
 done

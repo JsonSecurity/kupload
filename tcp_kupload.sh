@@ -16,7 +16,7 @@ A=" ${N}[${c}*${N}]$W"
 AA=" ${N}[${c}!${N}]$W"
 
 autor="${bol}$bord [$c Memories${bord} ]"
-script="${bol}$bord [$c Client${bord} ]"
+script="${bol}$bord [$c Serder${bord} ]"
 
 MAX_IMG_MB=1
 MAX_VID_MB=1
