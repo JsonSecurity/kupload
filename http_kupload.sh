@@ -87,8 +87,9 @@ START_INDEX=$((START_LINE - 1))
 for (( i=START_INDEX; i<TOTAL_FILES; i++ )); do
     FILE="${FILES_ARRAY[$i]}"
     CURRENT_LINE=$((i + 1))
-
-    echo -e "$c  FILE ${N}[${c}${CURRENT_LINE}${N}/${c}${TOTAL_FILES}${N}]$W $FILE"
+    MB=$(du -sh $FILE | awk '{print $1}')
+    
+    echo -e "$c  FILE ${N}[${c}${CURRENT_LINE}${N}/${c}${TOTAL_FILES}${N}]$W $FILE $MB"
 
     status_code=$(curl -s -o /dev/null -w "%{http_code}" -k -X POST "$URL" -F "file=@$FILE")
 
