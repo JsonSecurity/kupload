@@ -45,11 +45,11 @@ banner() {
 usage() {
     echo -e """
  [!] Usage: $G $0$R -d$W <dir>$R -h$W <host>$R -p$W <port>$R [-s <n> -a]$W\n
-    -d   directory files <dir/file>
-    -h   server ip
-    -p   server port
+    -d   directory <dir/file>
+    -h   ip
+    -p   port
     -s   start file number <n>
-    -a   send ALL files (ignores extension filter, ignores directories)
+    -a   all files (ignores extension filter & directories)
     """
     exit 1
 }
@@ -80,7 +80,7 @@ process_files() {
     TOTAL=$(echo "$FILES" | grep -v '^$' | wc -l)
 
     if [[ -z "$FILES" || "$TOTAL" -eq 0 ]]; then
-        echo -e "\n $A Directory: $DIRECTORY\n\n $AA Files not found\n"
+        echo -e "\n $A Directory: $DIRECTORY\n\n $AA Files (images|mp4|pdf|) not found \n" 
         exit 1
     fi
 
