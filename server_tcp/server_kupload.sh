@@ -63,8 +63,8 @@ clear
 banner
 
 echo -e """
-       $A PORT:$R $PORT$W
-       $A OUTPUT DIR:$R $DIRECTORY$W
+        ${N}[${R}-p${N}]$W PORT:$R $PORT$W
+        ${N}[${R}-d${N}]$W OUTPUT DIR:$R $DIRECTORY$W
 """
 
 echo -e "$A Listening in port $PORT for incoming connections...\n"
