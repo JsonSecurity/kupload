@@ -22,7 +22,7 @@ PORT=4444
 DIRECTORY="./uploads"
 
 banner() {
-    echo -e """$R
+    echo -e """$R dddddd
                      ▄▄
      ${script}${R}  ██                █▄
    ▄▄                 ██                ██
