@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Servidor Media</title>
+
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="/style.css"
+    >
+
+</head>
+
+<body>
+
+<main class="container">
+
+    <header class="topbar">
+
+        <button
+            class="back-button"
+            onclick="volver()"
+        >
+            <i class="bi bi-arrow-left"></i>
+        </button>
+
+        <div>
+
+            <h1 id="serverName">
+                Cargando...
+            </h1>
+
+            <p id="serverPath">
+                Archivos
+            </p>
+
+        </div>
+        
+		<button
+		    id="trashButton"
+		    class="trash-button"
+		    onclick="abrirTrash()"
+		    title="Papelera"
+		>
+		    <i class="bi bi-trash"></i>
+		
+		    <span id="trashCountBadge">
+		        0
+		    </span>
+		</button>
+
+    </header>
+
+
+    <div class="toolbar">
+
+        <div>
+
+            <strong id="fileCount">
+                0 archivos
+            </strong>
+
+        </div>
+
+        <button
+            id="refreshButton"
+            onclick="actualizarManualmente()"
+            class="refresh-button"
+            title="Actualizar archivos"
+        >
+            <i class="bi bi-arrow-clockwise"></i>
+        </button>
+
+    </div>
+
+
+    <section
+        id="gallery"
+        class="gallery"
+    >
+
+        <div class="loading">
+            <i class="bi bi-hourglass-split"></i>
+            Cargando archivos...
+        </div>
+
+    </section>
+
+</main>
+
+<div
+    id="viewer"
+    class="viewer"
+>
+
+    <button
+        id="closeViewer"
+        class="close-viewer"
+    >
+        <i class="bi bi-x-lg"></i>
+    </button>
+
+    <div
+        id="viewerContent"
+        class="viewer-content"
+    >
+    </div>
+
+</div>
+
+<script src="/servidor.js"></script>
+
+</body>
+
+</html>

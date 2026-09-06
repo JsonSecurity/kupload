@@ -1,0 +1,8 @@
+com/json/media/config/ServidoresConfig.class
+com/json/media/service/ServidorConfigService.class
+com/json/media/ServidorMediaApplication.class
+com/json/media/controller/ServidorController.class
+com/json/media/controller/ServidorController$ArchivoResponse.class
+com/json/media/service/ArchivoService.class
+com/json/media/controller/ServidorController$ServidorResumen.class
+com/json/media/config/ServidorConfig.class

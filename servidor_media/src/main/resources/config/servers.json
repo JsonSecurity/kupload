@@ -1,0 +1,14 @@
+{
+    "servidores": [
+        {
+            "id": "tcp",
+            "nombre": "Servidor TCP",
+            "ruta": "/data/data/com.termux/files/home/github/kupload/server_tcp/uploads"
+        },
+        {
+            "id": "http",
+            "nombre": "Servidor HTTP",
+            "ruta": "/data/data/com.termux/files/home/github/kupload/server_http/uploads"
+        }
+    ]
+}

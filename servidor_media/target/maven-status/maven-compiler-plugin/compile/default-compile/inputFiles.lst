@@ -1,0 +1,6 @@
+/data/data/com.termux/files/home/github/kupload/servidor_media/src/main/java/com/json/media/ServidorMediaApplication.java
+/data/data/com.termux/files/home/github/kupload/servidor_media/src/main/java/com/json/media/config/ServidorConfig.java
+/data/data/com.termux/files/home/github/kupload/servidor_media/src/main/java/com/json/media/config/ServidoresConfig.java
+/data/data/com.termux/files/home/github/kupload/servidor_media/src/main/java/com/json/media/controller/ServidorController.java
+/data/data/com.termux/files/home/github/kupload/servidor_media/src/main/java/com/json/media/service/ArchivoService.java
+/data/data/com.termux/files/home/github/kupload/servidor_media/src/main/java/com/json/media/service/ServidorConfigService.java

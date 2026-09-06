@@ -1,0 +1,556 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+
+    font-family:
+        Arial,
+        sans-serif;
+
+    background: #f4f5f7;
+
+    color: #222;
+}
+
+
+.container {
+    width: 92%;
+
+    max-width: 1200px;
+
+    margin: 30px auto;
+}
+
+/* =========================
+   HEADER
+========================= */
+
+header {
+    background: white;
+
+    padding: 25px;
+
+    border-radius: 14px;
+
+    margin-bottom: 20px;
+
+    box-shadow:
+        0 4px 15px
+        rgba(0, 0, 0, 0.06);
+}
+
+
+.topbar {
+    display: flex;
+
+    align-items: center;
+
+    gap: 15px;
+}
+
+
+.topbar h1 {
+    margin: 0;
+
+    font-size: 25px;
+}
+
+
+.topbar p {
+    margin: 5px 0 0;
+
+    color: #777;
+}
+
+
+.back-button,
+.trash-button,
+.refresh-button {
+    border: none;
+
+    width: 42px;
+    height: 42px;
+
+    border-radius: 9px;
+
+    background: #eee;
+
+    cursor: pointer;
+
+    font-size: 18px;
+
+    flex-shrink: 0;
+}
+
+
+.back-button:hover,
+.trash-button:hover,
+.refresh-button:hover {
+    background: #ddd;
+}
+
+
+.trash-button {
+    margin-left: auto;
+}
+
+
+/* =========================
+   SERVIDORES
+========================= */
+
+.servers {
+    display: grid;
+
+    grid-template-columns:
+        repeat(
+            auto-fit,
+            minmax(250px, 1fr)
+        );
+
+    gap: 20px;
+}
+
+
+.server {
+    background: white;
+
+    border-radius: 14px;
+
+    padding: 25px;
+
+    cursor: pointer;
+
+    transition:
+        transform .2s,
+        box-shadow .2s;
+
+    box-shadow:
+        0 4px 15px
+        rgba(0, 0, 0, .06);
+}
+
+
+.server:hover {
+    transform: translateY(-4px);
+
+    box-shadow:
+        0 8px 25px
+        rgba(0, 0, 0, .10);
+}
+
+
+.server-icon {
+    font-size: 42px;
+
+    margin-bottom: 15px;
+}
+
+
+.server h3 {
+    margin: 0 0 8px;
+}
+
+
+.server p {
+    margin: 0;
+
+    color: #777;
+}
+
+
+/* =========================
+   TOOLBAR
+========================= */
+
+.toolbar {
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    margin-bottom: 20px;
+}
+
+
+/* =========================
+   GALERÍA
+========================= */
+
+.gallery {
+    display: grid;
+
+    grid-template-columns:
+        repeat(
+            auto-fill,
+            minmax(220px, 1fr)
+        );
+
+    gap: 20px;
+}
+
+
+/* =========================
+   TARJETA
+========================= */
+
+.file-card {
+    position: relative;
+
+    background: white;
+
+    border-radius: 12px;
+
+    overflow: hidden;
+
+    box-shadow:
+        0 4px 15px
+        rgba(0, 0, 0, .06);
+}
+
+
+.preview {
+    width: 100%;
+
+    height: 200px;
+
+    background: #eee;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    overflow: hidden;
+}
+
+
+.preview img {
+    width: 100%;
+
+    height: 100%;
+
+    object-fit: cover;
+}
+
+
+.preview video {
+    width: 100%;
+
+    height: 100%;
+
+    object-fit: contain;
+
+    background: #111;
+}
+
+
+.preview iframe {
+    width: 100%;
+
+    height: 100%;
+
+    border: none;
+}
+
+
+.icon-preview {
+    width: 100%;
+
+    height: 100%;
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 15px;
+
+    font-size: 55px;
+
+    color: #777;
+}
+
+
+.icon-preview audio {
+    width: 90%;
+
+    height: 35px;
+}
+
+
+/* =========================
+   INFORMACIÓN
+========================= */
+
+.file-info {
+    padding: 14px;
+
+    padding-right: 50px;
+}
+
+
+.file-name {
+    font-weight: bold;
+
+    white-space: nowrap;
+
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+}
+
+
+.file-meta {
+    margin-top: 6px;
+
+    color: #777;
+
+    font-size: 13px;
+}
+
+
+/* =========================
+   TRASH
+========================= */
+
+.trash-file {
+    position: absolute;
+
+    right: 10px;
+
+    bottom: 10px;
+
+    width: 36px;
+
+    height: 36px;
+
+    border: none;
+
+    border-radius: 8px;
+
+    background: #eee;
+
+    cursor: pointer;
+
+    font-size: 16px;
+}
+
+
+.trash-file:hover {
+    background: #ddd;
+}
+
+
+/* =========================
+   ESTADOS
+========================= */
+
+.empty,
+.loading {
+    grid-column: 1 / -1;
+
+    text-align: center;
+
+    padding: 80px 20px;
+
+    color: #777;
+
+    font-size: 18px;
+}
+
+
+.empty i,
+.loading i {
+    display: block;
+
+    font-size: 45px;
+
+    margin-bottom: 15px;
+}
+
+
+/* =========================
+   RESPONSIVE
+========================= */
+
+@media (max-width: 600px) {
+
+    .container {
+        width: 94%;
+
+        margin: 15px auto;
+    }
+
+    .gallery {
+        grid-template-columns:
+            repeat(
+                2,
+                minmax(0, 1fr)
+            );
+
+        gap: 12px;
+    }
+
+    .preview {
+        height: 150px;
+    }
+
+    .file-info {
+        padding: 10px;
+
+        padding-right: 42px;
+    }
+
+    .file-name {
+        font-size: 14px;
+    }
+
+}
+
+.refresh-button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.trash-button {
+    position: relative;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 5px;
+}
+
+.trash-button span {
+    font-size: 12px;
+
+    font-weight: bold;
+
+    background: #ddd;
+
+    border-radius: 20px;
+
+    padding: 3px 6px;
+}
+
+/* =========================
+   VISOR
+========================= */
+
+.viewer {
+    position: fixed;
+
+    inset: 0;
+
+    z-index: 1000;
+
+    background: rgba(0, 0, 0, .88);
+
+    display: none;
+
+    align-items: center;
+
+    justify-content: center;
+
+    padding: 30px;
+}
+
+
+.viewer.active {
+    display: flex;
+}
+
+
+.viewer-content {
+    max-width: 95vw;
+
+    max-height: 90vh;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+}
+
+
+.viewer-content img {
+    max-width: 90vw;
+
+    max-height: 85vh;
+
+    object-fit: contain;
+
+    border-radius: 8px;
+}
+
+
+.viewer-content video {
+    max-width: 90vw;
+
+    max-height: 85vh;
+}
+
+
+.viewer-content iframe {
+    width: 90vw;
+
+    height: 85vh;
+
+    border: none;
+
+    background: white;
+
+    border-radius: 8px;
+}
+
+
+.close-viewer {
+    position: absolute;
+
+    top: 20px;
+
+    right: 20px;
+
+    z-index: 1001;
+
+    width: 45px;
+
+    height: 45px;
+
+    border: none;
+
+    border-radius: 50%;
+
+    background: rgba(255,255,255,.15);
+
+    color: white;
+
+    font-size: 20px;
+
+    cursor: pointer;
+}
+
+
+.close-viewer:hover {
+    background: rgba(255,255,255,.3);
+}
+
+.clickable-preview {
+    cursor: pointer;
+}
+
+.clickable-preview:hover {
+    opacity: .9;
+}
