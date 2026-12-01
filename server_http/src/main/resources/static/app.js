@@ -358,7 +358,7 @@ function crearTarjeta(archivo) {
                
                     <button class="card-btn btn-move" title="Mover a otro almacenamiento">
                         <i class="bi bi-folder-symlink"></i>
-                    </button> : ""}
+                    </button>
                 ${isTrash ? `
                     <button class="card-btn success btn-restore" title="Restaurar">
                         <i class="bi bi-arrow-counterclockwise"></i>
