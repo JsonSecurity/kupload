@@ -60,7 +60,7 @@ chmod +x http_kupload.sh
 
 ```
 cd server_tcp
-mvn spring-boot:run
+./
 ```
 
 ### Sender

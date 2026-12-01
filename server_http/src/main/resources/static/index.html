@@ -1,48 +1,143 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Kupload</title>
-
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="/style.css">
 </head>
-
 <body>
 
-<div class="container">
-
-    <h1>Kupload</h1>
-
-    <div id="dropZone" class="drop-zone">
-
-        <p>Arrastra tus archivos aquí</p>
-        <span>o</span>
-
-        <label for="fileInput" class="select-button">
-            Seleccionar archivos
-        </label>
-
-        <input
-            type="file"
-            id="fileInput"
-            multiple
-            hidden
-        >
-
+<div id="globalDropOverlay" class="drop-overlay">
+    <div class="drop-overlay-box">
+        <i class="bi bi-cloud-arrow-up"></i>
+        <h2>Suelta los archivos para subirlos al instante</h2>
     </div>
-
-    <div id="fileList"></div>
-
-    <button id="uploadButton" disabled>
-        Subir archivos
-    </button>
-
 </div>
 
-<script src="/app.js"></script>
+<main class="container">
+    <header class="topbar">
+        <div class="brand">
+            <h1><i class="bi bi-lightning-charge-fill"></i> Kupload</h1>
+            <span id="storageInfo" class="storage-pill">Cargando espacio...</span>
+        </div>
 
+        <div class="header-actions">
+            <div class="tabs">
+                <button id="tabFiles" class="tab active" onclick="cambiarVista('files')">
+                    <i class="bi bi-folder2-open"></i>
+                    <span>Archivos</span>
+                    <em id="filesCountBadge">0</em>
+                </button>
+                <button id="tabTrash" class="tab" onclick="cambiarVista('trash')">
+                    <i class="bi bi-trash"></i>
+                    <span>Papelera</span>
+                    <em id="trashCountBadge">0</em>
+                </button>
+            </div>
+
+            <label for="fileInput" class="btn-primary">
+                <i class="bi bi-upload"></i>
+                <span>Subir</span>
+            </label>
+            <input type="file" id="fileInput" multiple hidden>
+        </div>
+    </header>
+
+    <!-- Zona rápida de subida -->
+    <section id="dropZone" class="quick-drop">
+        <i class="bi bi-cloud-arrow-up"></i>
+        <span>Arrastra archivos aquí, haz clic en <strong>Subir</strong> o pega con <strong>Ctrl + V</strong> (se suben automáticamente)</span>
+    </section>
+
+    <!-- Cola de subidas activas -->
+    <section id="uploadPanel" class="upload-panel hidden">
+        <div class="upload-panel-header">
+            <strong id="uploadSummary">Subiendo...</strong>
+            <button id="clearFinishedBtn" class="btn-text" onclick="limpiarCompletados()">Limpiar terminados</button>
+        </div>
+        <div id="uploadList" class="upload-list"></div>
+    </section>
+
+    <!-- Barra de búsqueda, filtros y orden -->
+    <section class="toolbar">
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" id="searchInput" placeholder="Buscar archivo...">
+        </div>
+
+        <div class="filter-chips" id="filterChips">
+            <button class="chip active" data-filter="all">Todos</button>
+            <button class="chip" data-filter="image">Imágenes</button>
+            <button class="chip" data-filter="video">Videos</button>
+            <button class="chip" data-filter="audio">Audio</button>
+            <button class="chip" data-filter="other">Otros</button>
+        </div>
+
+        <div class="toolbar-right">
+            <select id="sortSelect" class="sort-select" title="Ordenar">
+                <option value="newest">Más recientes</option>
+                <option value="name">Nombre (A-Z)</option>
+                <option value="size">Mayor tamaño</option>
+            </select>
+
+            <button id="emptyTrashBtn" class="btn-danger hidden" onclick="confirmarVaciarPapelera()">
+                <i class="bi bi-trash3"></i> Vaciar papelera
+            </button>
+
+            <button id="refreshBtn" class="icon-btn" onclick="recargarTodo()" title="Actualizar">
+                <i class="bi bi-arrow-clockwise"></i>
+            </button>
+        </div>
+    </section>
+
+    <!-- Galería -->
+    <section id="gallery" class="gallery">
+        <div class="empty"><i class="bi bi-hourglass-split"></i> Cargando archivos...</div>
+    </section>
+</main>
+
+<!-- Visor pantalla completa -->
+<div id="viewer" class="modal-backdrop">
+    <div class="viewer-topbar">
+        <span id="viewerTitle"></span>
+        <div class="viewer-actions">
+            <a id="viewerDownload" class="icon-btn dark" title="Descargar"><i class="bi bi-download"></i></a>
+            <button id="closeViewer" class="icon-btn dark" title="Cerrar"><i class="bi bi-x-lg"></i></button>
+        </div>
+    </div>
+    <div id="viewerContent" class="viewer-content"></div>
+</div>
+
+<!-- Modal confirmación de borrado permanente -->
+<div id="confirmModal" class="modal-backdrop">
+    <div class="dialog">
+        <div class="dialog-icon danger"><i class="bi bi-exclamation-triangle-fill"></i></div>
+        <h3 id="confirmTitle">Eliminar permanentemente</h3>
+        <p id="confirmMessage">Esta acción borrará el archivo del servidor de forma permanente y no se puede deshacer.</p>
+        <div class="dialog-actions">
+            <button class="btn-secondary" onclick="cerrarConfirmModal()">Cancelar</button>
+            <button id="confirmOkBtn" class="btn-danger">Sí, eliminar permanentemente</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal mover a otro almacenamiento -->
+<div id="moveModal" class="modal-backdrop">
+    <div class="dialog">
+        <h3><i class="bi bi-folder-symlink"></i> Mover a otro almacenamiento</h3>
+        <p id="moveFileName" class="muted"></p>
+        <div id="destinationsList" class="destinations-list"></div>
+        <div class="dialog-actions">
+            <button class="btn-secondary" onclick="cerrarMoveModal()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Notificaciones toast -->
+<div id="toastContainer" class="toast-container"></div>
+
+<script src="/app.js"></script>
 </body>
 </html>
