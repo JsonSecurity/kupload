@@ -14,7 +14,6 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.NoSuchFileException;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @RestController
@@ -73,49 +72,52 @@ public class FileController {
     }
 
     @PostMapping("/trash")
-    public ResponseEntity> moveToTrash(@RequestParam String name) throws IOException {
+    public ResponseEntity<MessageResponse> moveToTrash(@RequestParam String name) throws IOException {
         storageService.moveToTrash(name);
-        return ResponseEntity.ok(Map.of("message", "Archivo movido a la papelera"));
+        return ResponseEntity.ok(new MessageResponse("Archivo movido a la papelera"));
     }
 
     @PostMapping("/restore")
-    public ResponseEntity> restore(@RequestParam String name) throws IOException {
+    public ResponseEntity<MessageResponse> restore(@RequestParam String name) throws IOException {
         storageService.restoreFromTrash(name);
-        return ResponseEntity.ok(Map.of("message", "Archivo restaurado"));
+        return ResponseEntity.ok(new MessageResponse("Archivo restaurado"));
     }
 
     @DeleteMapping("/permanent")
-    public ResponseEntity> deletePermanent(
+    public ResponseEntity<MessageResponse> deletePermanent(
             @RequestParam String name,
             @RequestParam(defaultValue = "false") boolean trash
     ) throws IOException {
         storageService.deletePermanently(name, trash);
-        return ResponseEntity.ok(Map.of("message", "Archivo eliminado permanentemente"));
+        return ResponseEntity.ok(new MessageResponse("Archivo eliminado permanentemente"));
     }
 
     @DeleteMapping("/trash/empty")
-    public ResponseEntity> emptyTrash() throws IOException {
+    public ResponseEntity<EmptyTrashResponse> emptyTrash() throws IOException {
         int count = storageService.emptyTrash();
-        return ResponseEntity.ok(Map.of("deleted", count));
+        return ResponseEntity.ok(new EmptyTrashResponse(count));
     }
 
     @PostMapping("/move")
-    public ResponseEntity> moveToStorage(@RequestBody MoveRequest req) throws IOException {
+    public ResponseEntity<MessageResponse> moveToStorage(@RequestBody MoveRequest req) throws IOException {
         String destName = storageService.moveToDestination(req.name(), req.destinationId(), req.fromTrash());
-        return ResponseEntity.ok(Map.of("message", "Movido a " + destName));
+        return ResponseEntity.ok(new MessageResponse("Movido a " + destName));
     }
 
     @ExceptionHandler(NoSuchFileException.class)
-    public ResponseEntity> handleNotFound(NoSuchFileException e) {
+    public ResponseEntity<ErrorResponse> handleNotFound(NoSuchFileException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("error", "Archivo no encontrado: " + e.getMessage()));
+                .body(new ErrorResponse("Archivo no encontrado: " + e.getMessage()));
     }
 
     @ExceptionHandler({IllegalArgumentException.class, SecurityException.class})
-    public ResponseEntity> handleBadRequest(RuntimeException e) {
+    public ResponseEntity<ErrorResponse> handleBadRequest(RuntimeException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("error", e.getMessage()));
+                .body(new ErrorResponse(e.getMessage()));
     }
 
     public record MoveRequest(String name, String destinationId, boolean fromTrash) {}
+    public record MessageResponse(String message) {}
+    public record EmptyTrashResponse(int deleted) {}
+    public record ErrorResponse(String error) {}
 }
