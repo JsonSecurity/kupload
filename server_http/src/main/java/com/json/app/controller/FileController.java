@@ -37,8 +37,20 @@ public class FileController {
     }
 
     @GetMapping("/destinations")
-    public List<DestinationInfo> destinations() {
+    public List<DestinationInfo> destinations() throws IOException {
         return storageService.listDestinations();
+    }
+
+    @PostMapping("/destinations")
+    public ResponseEntity<DestinationInfo> addDestination(@RequestBody CreateDestinationRequest req) throws IOException {
+        DestinationInfo created = storageService.addDestination(req.name(), req.path());
+        return ResponseEntity.ok(created);
+    }
+
+    @DeleteMapping("/destinations/{id}")
+    public ResponseEntity<MessageResponse> deleteDestination(@PathVariable String id) throws IOException {
+        storageService.removeDestination(id);
+        return ResponseEntity.ok(new MessageResponse("Destino eliminado"));
     }
 
     @PostMapping("/upload")
@@ -117,6 +129,7 @@ public class FileController {
     }
 
     public record MoveRequest(String name, String destinationId, boolean fromTrash) {}
+    public record CreateDestinationRequest(String name, String path) {}
     public record MessageResponse(String message) {}
     public record EmptyTrashResponse(int deleted) {}
     public record ErrorResponse(String error) {}

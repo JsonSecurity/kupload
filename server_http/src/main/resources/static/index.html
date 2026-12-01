@@ -35,8 +35,16 @@
                     <span>Papelera</span>
                     <em id="trashCountBadge">0</em>
                 </button>
+                <button class="btn-secondary" onclick="abrirMoveModal(null)" title="Configurar rutas destino">
+                    <i class="bi bi-hdd"></i>
+                    <span>Destinos</span>
+                </button>
             </div>
 
+            <button class="btn-secondary" onclick="abrirMoveModal(null)" title="Configurar rutas destino">
+                <i class="bi bi-hdd"></i>
+                <span>Destinos</span>
+            </button>
             <label for="fileInput" class="btn-primary">
                 <i class="bi bi-upload"></i>
                 <span>Subir</span>
@@ -123,17 +131,32 @@
     </div>
 </div>
 
-<!-- Modal mover a otro almacenamiento -->
+<!-- Modal mover / administrar destinos -->
 <div id="moveModal" class="modal-backdrop">
-    <div class="dialog">
-        <h3><i class="bi bi-folder-symlink"></i> Mover a otro almacenamiento</h3>
+    <div class="dialog dialog-wide">
+        <h3 id="moveModalTitle"><i class="bi bi-folder-symlink"></i> Mover a otro almacenamiento</h3>
         <p id="moveFileName" class="muted"></p>
+
         <div id="destinationsList" class="destinations-list"></div>
+
+        <form id="addDestForm" class="add-dest-form">
+            <div class="add-dest-title">Agregar nueva ruta destino (sin reiniciar)</div>
+            <div class="add-dest-inputs">
+                <input type="text" id="newDestName" placeholder="Nombre (ej. SD / Descargas)" required>
+                <input type="text" id="newDestPath" placeholder="Ruta (ej. ~/storage/downloads o /storage/emulated/0/Download)" required>
+            </div>
+            <div id="addDestError" class="form-error hidden"></div>
+            <button type="submit" id="addDestBtn" class="btn-primary btn-small">
+                <i class="bi bi-plus-lg"></i> Guardar ruta
+            </button>
+        </form>
+
         <div class="dialog-actions">
-            <button class="btn-secondary" onclick="cerrarMoveModal()">Cancelar</button>
+            <button class="btn-secondary" onclick="cerrarMoveModal()">Cerrar</button>
         </div>
     </div>
 </div>
+
 
 <!-- Notificaciones toast -->
 <div id="toastContainer" class="toast-container"></div>

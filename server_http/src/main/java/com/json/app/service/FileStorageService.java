@@ -1,5 +1,6 @@
 package com.json.app.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.json.app.config.StorageProperties;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -14,9 +15,9 @@ import java.util.*;
 @Service
 public class FileStorageService {
 
-    // Buffer de 256 KB para maximizar velocidad en red local y flash I/O
     private static final int BUFFER_SIZE = 256 * 1024;
     private static final String TRASH_DIR_NAME = "trash";
+    private static final String DESTINATIONS_FILE = ".kupload-destinations.json";
 
     private static final Map<String, String> MIME_FALLBACK = Map.ofEntries(
             Map.entry("jpg", "image/jpeg"),
@@ -46,13 +47,15 @@ public class FileStorageService {
     );
 
     private final StorageProperties properties;
+    private final ObjectMapper objectMapper;
 
-    public FileStorageService(StorageProperties properties) {
+    public FileStorageService(StorageProperties properties, ObjectMapper objectMapper) {
         this.properties = properties;
+        this.objectMapper = objectMapper;
     }
 
     public Path getMainPath() throws IOException {
-        Path path = Paths.get(properties.getMainDir()).toAbsolutePath().normalize();
+        Path path = resolveUserPath(properties.getMainDir());
         Files.createDirectories(path);
         return path;
     }
@@ -62,6 +65,117 @@ public class FileStorageService {
         Files.createDirectories(trash);
         return trash;
     }
+
+    private Path getDestinationsConfigPath() throws IOException {
+        return getMainPath().resolve(DESTINATIONS_FILE).normalize();
+    }
+
+    private Path resolveUserPath(String rawPath) {
+        String trimmed = rawPath == null ? "" : rawPath.trim();
+        if (trimmed.equals("~")) {
+            trimmed = System.getProperty("user.home");
+        } else if (trimmed.startsWith("~/") || trimmed.startsWith("~\\")) {
+            trimmed = System.getProperty("user.home") + trimmed.substring(1);
+        }
+        return Paths.get(trimmed).toAbsolutePath().normalize();
+    }
+
+    // ================================
+    // GESTIÓN DINÁMICA DE DESTINOS
+    // ================================
+
+    private synchronized List<StoredDestination> loadStoredDestinations() throws IOException {
+        Path configFile = getDestinationsConfigPath();
+
+        if (!Files.exists(configFile)) {
+            List<StoredDestination> initial = new ArrayList<>();
+            for (StorageProperties.Destination d : properties.getDestinations()) {
+                if (d.getPath() != null && !d.getPath().isBlank()) {
+                    String id = (d.getId() != null && !d.getId().isBlank())
+                            ? d.getId()
+                            : UUID.randomUUID().toString().substring(0, 8);
+                    String name = (d.getName() != null && !d.getName().isBlank()) ? d.getName() : id;
+                    initial.add(new StoredDestination(id, name, resolveUserPath(d.getPath()).toString()));
+                }
+            }
+            saveStoredDestinations(initial);
+            return initial;
+        }
+
+        DestinationsStore store = objectMapper.readValue(configFile.toFile(), DestinationsStore.class);
+        return store.destinations() != null ? new ArrayList<>(store.destinations()) : new ArrayList<>();
+    }
+
+    private synchronized void saveStoredDestinations(List<StoredDestination> list) throws IOException {
+        Path configFile = getDestinationsConfigPath();
+        objectMapper.writerWithDefaultPrettyPrinter()
+                .writeValue(configFile.toFile(), new DestinationsStore(list));
+    }
+
+    public List<DestinationInfo> listDestinations() throws IOException {
+        List<DestinationInfo> result = new ArrayList<>();
+        for (StoredDestination dest : loadStoredDestinations()) {
+            Path path = resolveUserPath(dest.path());
+            long freeSpace = getUsableSpaceSafe(path);
+            boolean writable = isPathWritableSafe(path);
+            result.add(new DestinationInfo(dest.id(), dest.name(), path.toString(), freeSpace, writable));
+        }
+        return result;
+    }
+
+    public synchronized DestinationInfo addDestination(String name, String rawPath) throws IOException {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Escribe un nombre para el almacenamiento.");
+        }
+        if (rawPath == null || rawPath.isBlank()) {
+            throw new IllegalArgumentException("Escribe la ruta de la carpeta destino.");
+        }
+
+        Path path = resolveUserPath(rawPath);
+
+        try {
+            Files.createDirectories(path);
+        } catch (IOException | SecurityException e) {
+            throw new IllegalArgumentException(
+                    "No se pudo crear o acceder a la ruta (" + path + "). "
+                            + "Verifica permisos (en Termux usa ~/... o /storage/emulated/0/...)."
+            );
+        }
+
+        if (!Files.isDirectory(path) || !Files.isWritable(path)) {
+            throw new IllegalArgumentException(
+                    "Sin permiso de escritura en: " + path
+                            + ". En Termux usa rutas dentro de ~/ o /storage/emulated/0/."
+            );
+        }
+
+        List<StoredDestination> list = loadStoredDestinations();
+        String id = "dest-" + UUID.randomUUID().toString().substring(0, 8);
+        StoredDestination created = new StoredDestination(id, name.trim(), path.toString());
+        list.add(created);
+        saveStoredDestinations(list);
+
+        return new DestinationInfo(
+                created.id(),
+                created.name(),
+                created.path(),
+                getUsableSpaceSafe(path),
+                true
+        );
+    }
+
+    public synchronized void removeDestination(String id) throws IOException {
+        List<StoredDestination> list = loadStoredDestinations();
+        boolean removed = list.removeIf(d -> d.id().equals(id));
+        if (!removed) {
+            throw new IllegalArgumentException("Destino no encontrado.");
+        }
+        saveStoredDestinations(list);
+    }
+
+    // ================================
+    // ARCHIVOS
+    // ================================
 
     public FileItem saveStream(String rawName, InputStream inputStream) throws IOException {
         Path mainDir = getMainPath();
@@ -82,7 +196,6 @@ public class FileStorageService {
                 }
             }
 
-            // Re-verificar nombre único justo antes de renombrar (para subidas concurrentes)
             synchronized (this) {
                 finalTarget = resolveUniquePath(mainDir, safeName);
                 Files.move(tempPart, finalTarget, StandardCopyOption.REPLACE_EXISTING);
@@ -101,7 +214,7 @@ public class FileStorageService {
         try (var stream = Files.list(dir)) {
             return stream
                     .filter(Files::isRegularFile)
-                    .filter(p -> !p.getFileName().toString().endsWith(".part"))
+                    .filter(p -> !p.getFileName().toString().startsWith("."))
                     .map(this::toFileItemSafe)
                     .filter(Objects::nonNull)
                     .sorted(Comparator.comparingLong(FileItem::modificado).reversed())
@@ -188,27 +301,11 @@ public class FileStorageService {
         return deleted;
     }
 
-    public List<DestinationInfo> listDestinations() {
-        List<DestinationInfo> result = new ArrayList<>();
-
-        for (StorageProperties.Destination dest : properties.getDestinations()) {
-            Path path = Paths.get(dest.getPath()).toAbsolutePath().normalize();
-            long freeSpace = getUsableSpaceSafe(path);
-            result.add(new DestinationInfo(
-                    dest.getId(),
-                    dest.getName(),
-                    path.toString(),
-                    freeSpace
-            ));
-        }
-        return result;
-    }
-
     public String moveToDestination(String name, String destinationId, boolean fromTrash) throws IOException {
-        StorageProperties.Destination dest = properties.getDestinations().stream()
-                .filter(d -> d.getId().equals(destinationId))
+        StoredDestination dest = loadStoredDestinations().stream()
+                .filter(d -> d.id().equals(destinationId))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Almacenamiento destino no encontrado: " + destinationId));
+                .orElseThrow(() -> new IllegalArgumentException("Almacenamiento destino no encontrado."));
 
         Path sourceBase = fromTrash ? getTrashPath() : getMainPath();
         Path source = resolveAndVerify(sourceBase, name);
@@ -217,15 +314,18 @@ public class FileStorageService {
             throw new NoSuchFileException(name);
         }
 
-        Path destDir = Paths.get(dest.getPath()).toAbsolutePath().normalize();
-        Files.createDirectories(destDir);
+        Path destDir = resolveUserPath(dest.path());
+        try {
+            Files.createDirectories(destDir);
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Sin permiso para escribir en: " + destDir);
+        }
+
         Path target = resolveUniquePath(destDir, source.getFileName().toString());
 
         try {
-            // Rápido si está en la misma partición
             Files.move(source, target);
         } catch (IOException ex) {
-            // Fallback seguro entre discos/particiones diferentes (ej. interno -> SD o C: -> D:)
             Path tempCopy = destDir.resolve(".moving-" + UUID.randomUUID() + ".part");
             try (InputStream in = Files.newInputStream(source);
                  OutputStream out = Files.newOutputStream(tempCopy, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
@@ -236,13 +336,13 @@ public class FileStorageService {
                 }
             } catch (IOException copyErr) {
                 Files.deleteIfExists(tempCopy);
-                throw copyErr;
+                throw new IllegalArgumentException("No se pudo mover a " + destDir + " (revisa permisos o espacio libre).");
             }
             Files.move(tempCopy, target, StandardCopyOption.REPLACE_EXISTING);
             Files.delete(source);
         }
 
-        return dest.getName();
+        return dest.name();
     }
 
     public StorageStats getStats() throws IOException {
@@ -270,7 +370,6 @@ public class FileStorageService {
         if (rawName == null || rawName.isBlank()) {
             return "archivo_" + System.currentTimeMillis();
         }
-        // Quitar rutas si el navegador envía un path
         String clean = rawName.replace("\\", "/");
         int lastSlash = clean.lastIndexOf('/');
         if (lastSlash >= 0) {
@@ -324,6 +423,21 @@ public class FileStorageService {
         }
     }
 
+    private boolean isPathWritableSafe(Path path) {
+        try {
+            if (Files.exists(path)) {
+                return Files.isDirectory(path) && Files.isWritable(path);
+            }
+            Path parent = path.getParent();
+            while (parent != null && !Files.exists(parent)) {
+                parent = parent.getParent();
+            }
+            return parent != null && Files.isWritable(parent);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private long getUsableSpaceSafe(Path path) {
         try {
             Path existing = path;
@@ -331,7 +445,7 @@ public class FileStorageService {
                 existing = existing.getParent();
             }
             return existing != null ? Files.getFileStore(existing).getUsableSpace() : -1;
-        } catch (IOException e) {
+        } catch (Exception e) {
             return -1;
         }
     }
@@ -339,12 +453,15 @@ public class FileStorageService {
     private long getTotalSpaceSafe(Path path) {
         try {
             return Files.getFileStore(path).getTotalSpace();
-        } catch (IOException e) {
+        } catch (Exception e) {
             return -1;
         }
     }
 
+    private record StoredDestination(String id, String name, String path) {}
+    private record DestinationsStore(List<StoredDestination> destinations) {}
+
     public record FileItem(String nombre, long tamano, long modificado, String tipo) {}
-    public record DestinationInfo(String id, String nombre, String ruta, long espacioLibre) {}
+    public record DestinationInfo(String id, String nombre, String ruta, long espacioLibre, boolean escribible) {}
     public record StorageStats(int archivos, int trash, long espacioLibre, long espacioTotal, String rutaPrincipal) {}
 }

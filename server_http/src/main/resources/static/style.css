@@ -601,9 +601,15 @@ body {
     background: #fff;
     width: 100%;
     max-width: 440px;
+    max-height: 90vh;
+    overflow-y: auto;
     border-radius: 14px;
     padding: 24px;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.dialog-wide {
+    max-width: 540px;
 }
 
 .dialog h3 {
@@ -630,6 +636,13 @@ body {
     margin-bottom: 12px;
 }
 
+.dest-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+}
+
 .dialog-actions {
     display: flex;
     justify-content: flex-end;
@@ -640,8 +653,9 @@ body {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
 }
+
 
 .dest-option {
     border: 1px solid #d1d5db;
@@ -713,4 +727,118 @@ body {
         width: 100%;
         justify-content: space-between;
     }
+}
+
+
+.dest-option {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: 1px solid #d1d5db;
+    background: #f9fafb;
+    padding: 12px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    overflow: hidden;
+}
+
+.dest-option:hover:not(:disabled) {
+    border-color: #111827;
+    background: #f3f4f6;
+}
+
+.dest-option:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.dest-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.dest-info strong {
+    display: block;
+    margin-bottom: 3px;
+    color: #111827;
+}
+
+.dest-info small {
+    display: block;
+    color: #6b7280;
+    font-size: 12px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.dest-option .storage-pill {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.storage-pill.error-pill {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.dest-remove {
+    height: auto;
+    width: 40px;
+    flex-shrink: 0;
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+.dest-remove:hover {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.add-dest-form {
+    border-top: 1px solid #e5e7eb;
+    padding-top: 14px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.add-dest-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #374151;
+}
+
+.add-dest-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.add-dest-inputs input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.btn-small {
+    align-self: flex-start;
+    padding: 8px 13px;
+    font-size: 13px;
+}
+
+.form-error {
+    font-size: 12px;
+    color: #b91c1c;
+    background: #fee2e2;
+    padding: 8px 10px;
+    border-radius: 8px;
 }

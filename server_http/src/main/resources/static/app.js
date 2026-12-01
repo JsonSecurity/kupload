@@ -28,8 +28,10 @@ const emptyTrashBtn = document.getElementById("emptyTrashBtn");
 // INICIALIZACIÓN
 // ================================
 async function iniciar() {
-    await Promise.all([cargarStats(), cargarArchivos(), cargarDestinos()]);
+    await cargarDestinos();
+    await Promise.all([cargarStats(), cargarArchivos()]);
 }
+
 
 async function recargarTodo() {
     await Promise.all([cargarStats(), cargarArchivos()]);
@@ -353,10 +355,10 @@ function crearTarjeta(archivo) {
                 <a class="card-btn" href="${downloadUrl}" title="Descargar">
                     <i class="bi bi-download"></i>
                 </a>
-                ${destinations.length > 0 ? `
+               
                     <button class="card-btn btn-move" title="Mover a otro almacenamiento">
                         <i class="bi bi-folder-symlink"></i>
-                    </button>` : ""}
+                    </button> : ""}
                 ${isTrash ? `
                     <button class="card-btn success btn-restore" title="Restaurar">
                         <i class="bi bi-arrow-counterclockwise"></i>
@@ -480,34 +482,128 @@ function cerrarConfirmModal() {
     pendingConfirmAction = null;
 }
 
-// Mover a otro almacenamiento
+// Mover a otro almacenamiento / Administrar destinos
 const moveModal = document.getElementById("moveModal");
+const moveModalTitle = document.getElementById("moveModalTitle");
 const moveFileName = document.getElementById("moveFileName");
 const destinationsList = document.getElementById("destinationsList");
+const addDestForm = document.getElementById("addDestForm");
+const newDestName = document.getElementById("newDestName");
+const newDestPath = document.getElementById("newDestPath");
+const addDestError = document.getElementById("addDestError");
+let currentMoveFile = null;
 
 async function abrirMoveModal(nombre) {
+    currentMoveFile = nombre;
+    addDestError.classList.add("hidden");
     await cargarDestinos();
-    moveFileName.textContent = `Archivo: ${nombre}`;
+
+    if (nombre) {
+        moveModalTitle.innerHTML = `<i class="bi bi-folder-symlink"></i> Mover a otro almacenamiento`;
+        moveFileName.textContent = `Archivo: ${nombre}`;
+        moveFileName.classList.remove("hidden");
+    } else {
+        moveModalTitle.innerHTML = `<i class="bi bi-hdd"></i> Almacenamientos destino`;
+        moveFileName.textContent = "Agrega o quita las carpetas donde podrás mover tus archivos.";
+        moveFileName.classList.remove("hidden");
+    }
+
+    renderizarDestinosModal();
+    moveModal.classList.add("active");
+}
+
+function renderizarDestinosModal() {
     destinationsList.innerHTML = "";
 
     if (destinations.length === 0) {
-        destinationsList.innerHTML = `<p class="muted">No hay almacenamientos destino configurados en application.properties.</p>`;
-    } else {
-        destinations.forEach(dest => {
-            const btn = document.createElement("button");
-            btn.className = "dest-option";
-            btn.innerHTML = `
-                <div>
-                    <strong>${escapeHtml(dest.nombre)}</strong>
-                    <small>${escapeHtml(dest.ruta)}</small>
-                </div>
-                <span class="storage-pill">${dest.espacioLibre >= 0 ? formatearTamano(dest.espacioLibre) + " libres" : "Disponible"}</span>
-            `;
-            btn.addEventListener("click", () => ejecutarMovimiento(nombre, dest.id, btn));
-            destinationsList.appendChild(btn);
-        });
+        destinationsList.innerHTML = `<p class="muted">Aún no hay rutas configuradas. Agrega una abajo.</p>`;
+        return;
     }
-    moveModal.classList.add("active");
+
+    destinations.forEach(dest => {
+        const row = document.createElement("div");
+        row.className = "dest-row";
+
+        const badge = !dest.escribible
+            ? `<span class="storage-pill error-pill">Sin permiso</span>`
+            : `<span class="storage-pill">${dest.espacioLibre >= 0 ? formatearTamano(dest.espacioLibre) + " libres" : "Disponible"}</span>`;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "dest-option";
+        btn.disabled = Boolean(currentMoveFile && !dest.escribible);
+        btn.innerHTML = `
+            <div class="dest-info">
+                <strong>${escapeHtml(dest.nombre)}</strong>
+                <small>${escapeHtml(dest.ruta)}</small>
+            </div>
+            ${badge}
+        `;
+
+        if (currentMoveFile) {
+            btn.addEventListener("click", () => ejecutarMovimiento(currentMoveFile, dest.id, btn));
+        } else {
+            btn.style.cursor = "default";
+        }
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "icon-btn dest-remove";
+        delBtn.title = "Quitar este destino";
+        delBtn.innerHTML = `<i class="bi bi-trash"></i>`;
+        delBtn.addEventListener("click", () => eliminarDestino(dest.id));
+
+        row.appendChild(btn);
+        row.appendChild(delBtn);
+        destinationsList.appendChild(row);
+    });
+}
+
+addDestForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    addDestError.classList.add("hidden");
+    const submitBtn = document.getElementById("addDestBtn");
+    submitBtn.disabled = true;
+
+    try {
+        const res = await fetch("/api/files/destinations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: newDestName.value.trim(),
+                path: newDestPath.value.trim()
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.error || "No se pudo guardar la ruta");
+        }
+
+        newDestName.value = "";
+        newDestPath.value = "";
+        await cargarDestinos();
+        renderizarDestinosModal();
+        mostrarToast("Almacenamiento guardado", "success");
+    } catch (err) {
+        addDestError.textContent = err.message;
+        addDestError.classList.remove("hidden");
+    } finally {
+        submitBtn.disabled = false;
+    }
+});
+
+async function eliminarDestino(id) {
+    try {
+        const res = await fetch(`/api/files/destinations/${encodeURIComponent(id)}`, {
+            method: "DELETE"
+        });
+        if (!res.ok) throw new Error();
+        await cargarDestinos();
+        renderizarDestinosModal();
+        mostrarToast("Destino quitado");
+    } catch {
+        mostrarToast("No se pudo quitar el destino", "error");
+    }
 }
 
 async function ejecutarMovimiento(nombre, destinationId, btn) {
@@ -535,6 +631,7 @@ async function ejecutarMovimiento(nombre, destinationId, btn) {
 
 function cerrarMoveModal() {
     moveModal.classList.remove("active");
+    currentMoveFile = null;
 }
 
 // ================================
